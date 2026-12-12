@@ -8,10 +8,11 @@ import { formSchema } from '@/lib/schemas';
 
 export const prerender = false;
 
-// Use process.env for runtime environment variables in SSR mode
-const RESEND_API_KEY = import.meta.env.RESEND_API_KEY || process.env.RESEND_API_KEY;
-const RESEND_FROM_EMAIL = import.meta.env.RESEND_FROM_EMAIL || process.env.RESEND_FROM_EMAIL;
-const RESEND_TO_EMAIL = import.meta.env.RESEND_TO_EMAIL || process.env.RESEND_TO_EMAIL;
+// Read at runtime only. Since Astro 6, import.meta.env values are inlined into
+// the bundle at build time, so any build run with the key set (a local .env, a
+// CI secret) would bake the Resend key into the function code that gets
+// uploaded and deployed.
+const { RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_TO_EMAIL } = process.env;
 
 // Created on first use, after the env check below: the SDK throws at
 // construction when the key is missing, which would crash the function on

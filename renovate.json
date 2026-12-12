@@ -12,10 +12,12 @@
 	"timezone": "America/New_York",
 	"labels": ["dependencies"],
 	"rangeStrategy": "bump",
+	"minimumReleaseAge": "3 days",
 	"prHourlyLimit": 4,
 	"prConcurrentLimit": 8,
 	"vulnerabilityAlerts": {
 		"labels": ["security"],
+		"minimumReleaseAge": "1 day",
 		"automerge": true,
 		"schedule": ["at any time"]
 	},
