@@ -23,7 +23,7 @@
 		"prepare": "lefthook install || true"
 	},
 	"engines": {
-		"node": ">=24.22.3"
+		"node": ">=24.24.0"
 	},
 	"dependencies": {
 		"@astrojs/netlify": "^8.2.14",
@@ -42,11 +42,11 @@
 		"canvaskit-wasm": "^0.42.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
-		"lucide-react": "^1.81.0",
+		"lucide-react": "^1.91.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
-		"react-hook-form": "^7.92.0",
-		"resend": "^6.40.1",
+		"react-hook-form": "^7.93.0",
+		"resend": "^6.44.0",
 		"sonner": "^2.0.8",
 		"tailwind-merge": "^3.7.1",
 		"tailwindcss": "^4.3.5",
@@ -56,7 +56,7 @@
 		"@astrojs/check": "^0.9.12",
 		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "^2.6.9",
-		"@lhci/cli": "^0.16.1",
+		"@lhci/cli": "^0.17.0",
 		"@playwright/test": "^1.65.1",
 		"@size-limit/file": "^14.3.0",
 		"@testing-library/jest-dom": "^8.0.0",
@@ -67,20 +67,20 @@
 		"@vitejs/plugin-react": "^6.3.0",
 		"@vitest/ui": "^5.1.2",
 		"happy-dom": "^21.0.4",
-		"lefthook": "^2.2.4",
+		"lefthook": "^2.3.2",
 		"size-limit": "^14.3.0",
 		"typescript": "^6.0.3",
 		"vitest": "^5.1.2"
 	},
 	"overrides": {
-		"fast-uri": ">=4.1.3",
+		"fast-uri": ">=4.1.5",
 		"yaml": ">=2.9.1",
 		"tmp": ">=0.2.7",
 		"uuid": ">=14.0.3",
 		"@emnapi/runtime": ">=1.11.3",
 		"@emnapi/core": ">=1.11.3",
-		"@emnapi/wasi-threads": ">=2.2.0",
-		"vite": "^8.2.2",
+		"@emnapi/wasi-threads": ">=2.3.0",
+		"vite": "^8.2.6",
 		"esbuild": ">=0.28.2",
 		"@opentelemetry/core": "^2.12.1",
 		"@opentelemetry/resources": "^2.12.1",
@@ -89,7 +89,7 @@
 		"sharp": ">=0.35.3",
 		"svgo": ">=4.1.0",
 		"tar": ">=7.5.24",
-		"brace-expansion": ">=5.0.9",
+		"brace-expansion": ">=5.0.13",
 		"@netlify/dev-utils": "6.1.1",
 		"basic-ftp": ">=6.2.6",
 		"@netlify/zip-it-and-ship-it": {
