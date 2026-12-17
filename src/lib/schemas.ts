@@ -27,3 +27,8 @@ export const formSchema = z.object({
 });
 
 export type FormValues = z.infer<typeof formSchema>;
+
+// Name of the contact form's hidden honeypot input. People never see it; bots
+// that fill every field do, and the API then drops the submission. Kept out of
+// formSchema so it never shows up as a visible form value.
+export const HONEYPOT_FIELD = 'fax';

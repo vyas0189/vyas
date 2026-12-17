@@ -1,0 +1,6 @@
+# Security contact for vyasr.space (RFC 9116). Renew Expires before it lapses.
+Contact: https://github.com/vyas0189/vyas/security/advisories/new
+Expires: 2027-12-17T00:00:00.000Z
+Policy: https://github.com/vyas0189/vyas/blob/main/SECURITY.md
+Preferred-Languages: en
+Canonical: https://vyasr.space/.well-known/security.txt
