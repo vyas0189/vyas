@@ -8,6 +8,7 @@ import {
 	buildCsp,
 	extractInlineScriptHashes,
 	generateHeaders,
+	sentryOrigin,
 } from '../../scripts/generate-headers.mjs';
 
 function sha256(body: string): string {
@@ -56,6 +57,27 @@ describe('buildCsp', () => {
 		expect(csp).toContain("object-src 'none'");
 		expect(csp).toContain("base-uri 'self'");
 		expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
+	});
+
+	it('allows only the one Sentry ingest host, not every sentry.io subdomain', () => {
+		const csp = buildCsp(new Set(), { sentry: 'https://o1.ingest.us.sentry.io' });
+		expect(csp).toContain("connect-src 'self' https://o1.ingest.us.sentry.io;");
+		expect(csp).not.toContain('*.sentry.io');
+	});
+});
+
+describe('sentryOrigin', () => {
+	it('takes the origin from the DSN', () => {
+		expect(sentryOrigin('https://key@o9.ingest.us.sentry.io/123')).toBe(
+			'https://o9.ingest.us.sentry.io',
+		);
+	});
+
+	it('falls back to the default DSN when the value is missing or not https', () => {
+		const fallback = 'https://o4507371130585088.ingest.us.sentry.io';
+		expect(sentryOrigin(undefined)).toBe(fallback);
+		expect(sentryOrigin('')).toBe(fallback);
+		expect(sentryOrigin('http://key@evil.example/1')).toBe(fallback);
 	});
 });
 

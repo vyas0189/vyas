@@ -3,8 +3,8 @@ import type { APIRoute } from 'astro';
 import React from 'react';
 import { Resend } from 'resend';
 import { ContactEmail } from '@/components/ui/contact-email';
-import { checkRateLimit } from '@/lib/rate-limit';
-import { formSchema } from '@/lib/schemas';
+import { checkDailyLimit, checkRateLimit } from '@/lib/rate-limit';
+import { formSchema, HONEYPOT_FIELD } from '@/lib/schemas';
 
 export const prerender = false;
 
@@ -22,6 +22,20 @@ const getResend = () => {
 	resend ??= new Resend(RESEND_API_KEY);
 	return resend;
 };
+
+// Scripts that fill every input also fill the form's hidden honeypot field.
+// Those submissions get a normal-looking success and nothing is sent.
+const isHoneypotFilled = (body: unknown): boolean => {
+	if (!body || typeof body !== 'object') return false;
+	const value = (body as Record<string, unknown>)[HONEYPOT_FIELD];
+	return typeof value === 'string' ? value.trim() !== '' : value != null;
+};
+
+const sentResponse = () =>
+	new Response(JSON.stringify({ message: 'Email sent successfully' }), {
+		status: 200,
+		headers: { 'Content-Type': 'application/json' },
+	});
 
 class TimeoutError extends Error {
 	constructor() {
@@ -74,6 +88,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 		});
 	}
 
+	if (isHoneypotFilled(body)) return sentResponse();
+
 	// Validate input against schema
 	const validation = formSchema.safeParse(body);
 	if (!validation.success) {
@@ -93,6 +109,19 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 	}
 
 	const { name, email, message } = validation.data;
+
+	// Counted only once a submission is valid and about to send.
+	const daily = await checkDailyLimit();
+	if (!daily.success) {
+		Sentry.captureMessage('Contact form daily limit reached', 'warning');
+		return new Response(JSON.stringify({ error: 'Daily limit reached' }), {
+			status: 429,
+			headers: {
+				'Content-Type': 'application/json',
+				'Retry-After': String(Math.max(1, Math.ceil((daily.reset - Date.now()) / 1000))),
+			},
+		});
+	}
 
 	let timeoutId: ReturnType<typeof setTimeout> | undefined;
 	try {
@@ -148,10 +177,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 			});
 		}
 
-		return new Response(JSON.stringify({ message: 'Email sent successfully' }), {
-			status: 200,
-			headers: { 'Content-Type': 'application/json' },
-		});
+		return sentResponse();
 	} catch (e: unknown) {
 		if (e instanceof TimeoutError) {
 			// The send may still have completed after we stopped waiting — tell the

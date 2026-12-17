@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const send = vi.fn();
 const checkRateLimit = vi.fn();
+const checkDailyLimit = vi.fn();
 const captureException = vi.fn();
 const captureMessage = vi.fn();
 
@@ -14,7 +15,7 @@ vi.mock('resend', () => ({
 		}
 	},
 }));
-vi.mock('@/lib/rate-limit', () => ({ checkRateLimit }));
+vi.mock('@/lib/rate-limit', () => ({ checkRateLimit, checkDailyLimit }));
 vi.mock('@sentry/astro', () => ({ captureException, captureMessage }));
 // The real template is JSX; the node test project doesn't transform it, and the
 // route only passes it to React.createElement.
@@ -55,6 +56,11 @@ describe('POST /api/emails', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		checkRateLimit.mockResolvedValue({ success: true, remaining: 2, reset: Date.now() + 60_000 });
+		checkDailyLimit.mockResolvedValue({
+			success: true,
+			remaining: 49,
+			reset: Date.now() + 3_600_000,
+		});
 		send.mockResolvedValue({ data: { id: 'email_1' }, error: null });
 	});
 
@@ -167,6 +173,50 @@ describe('POST /api/emails', () => {
 		await vi.advanceTimersByTimeAsync(8_001);
 		const res = await pending;
 		expect(res.status).toBe(504);
+	});
+
+	it('drops a submission with the honeypot filled, without sending or counting it', async () => {
+		const { POST } = await load();
+		const res = await POST({ request: post({ ...valid, fax: 'spam' }), clientAddress: '1.2.3.4' });
+
+		expect(res.status).toBe(200);
+		expect(send).not.toHaveBeenCalled();
+		expect(checkDailyLimit).not.toHaveBeenCalled();
+	});
+
+	it('ignores an empty honeypot', async () => {
+		const { POST } = await load();
+		const res = await POST({ request: post({ ...valid, fax: '  ' }), clientAddress: '1.2.3.4' });
+
+		expect(res.status).toBe(200);
+		expect(send).toHaveBeenCalledTimes(1);
+	});
+
+	it('returns 429 with Retry-After once the daily limit is used up', async () => {
+		checkDailyLimit.mockResolvedValue({
+			success: false,
+			remaining: 0,
+			reset: Date.now() + 120_000,
+		});
+		const { POST } = await load();
+		const res = await POST({ request: post(valid), clientAddress: '1.2.3.4' });
+
+		expect(res.status).toBe(429);
+		expect(await res.json()).toEqual({ error: 'Daily limit reached' });
+		expect(Number(res.headers.get('Retry-After'))).toBeGreaterThan(0);
+		expect(send).not.toHaveBeenCalled();
+		expect(captureMessage).toHaveBeenCalledWith('Contact form daily limit reached', 'warning');
+	});
+
+	it('does not count invalid submissions against the daily limit', async () => {
+		const { POST } = await load();
+		const res = await POST({
+			request: post({ ...valid, email: 'nope' }),
+			clientAddress: '1.2.3.4',
+		});
+
+		expect(res.status).toBe(400);
+		expect(checkDailyLimit).not.toHaveBeenCalled();
 	});
 });
 

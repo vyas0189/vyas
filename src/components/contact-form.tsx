@@ -1,6 +1,6 @@
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Mail, MapPin } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { type FormValues, formSchema } from '@/lib/schemas';
+import { type FormValues, formSchema, HONEYPOT_FIELD } from '@/lib/schemas';
 
 const CONTACT_EMAIL = 'vyas0189@gmail.com';
 
@@ -23,9 +23,11 @@ const TIMEOUT_PREFIX =
 	"The request timed out — your message may have gone through. If you don't hear back, email";
 const SERVICE_DOWN_PREFIX = 'Email service is having issues. Please email';
 const GENERIC_PREFIX = 'Something went wrong. Please email';
+const BUSY_PREFIX = 'The contact form is busy right now. Please email';
 
 export function ContactForm() {
 	const [statusMessage, setStatusMessage] = useState('');
+	const honeypotRef = useRef<HTMLInputElement>(null);
 
 	const form = useForm<FormValues>({
 		resolver: standardSchemaResolver(formSchema),
@@ -59,7 +61,12 @@ export function ContactForm() {
 				headers: {
 					'Content-Type': 'application/json',
 				},
-				body: JSON.stringify(values),
+				// The honeypot only goes along when something filled it in.
+				body: JSON.stringify(
+					honeypotRef.current?.value
+						? { ...values, [HONEYPOT_FIELD]: honeypotRef.current.value }
+						: values,
+				),
 			});
 
 			if (response.ok) {
@@ -72,6 +79,11 @@ export function ContactForm() {
 			}
 
 			if (response.status === 429) {
+				const data = (await response.json().catch(() => null)) as { error?: string } | null;
+				if (data?.error === 'Daily limit reached') {
+					reportError(BUSY_PREFIX);
+					return;
+				}
 				const msg = 'Too many submissions. Please try again in a minute.';
 				setStatusMessage(msg);
 				toast.error(msg);
@@ -151,6 +163,23 @@ export function ContactForm() {
 											</FormItem>
 										)}
 									/>
+									{/* Honeypot: hidden from people and assistive tech, left empty by
+									    anyone using the form normally. */}
+									<div
+										aria-hidden="true"
+										className="absolute -left-[10000px] h-px w-px overflow-hidden"
+									>
+										<label htmlFor={HONEYPOT_FIELD}>Leave this field empty</label>
+										<input
+											ref={honeypotRef}
+											id={HONEYPOT_FIELD}
+											name={HONEYPOT_FIELD}
+											type="text"
+											tabIndex={-1}
+											autoComplete="off"
+											defaultValue=""
+										/>
+									</div>
 									<Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
 										{form.formState.isSubmitting ? 'Sending...' : 'Send Message'}
 									</Button>

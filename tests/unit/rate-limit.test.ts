@@ -188,3 +188,62 @@ describe('checkRateLimit (in-memory fallback when Blobs is unavailable)', () => 
 		expect(blocked.success).toBe(false);
 	});
 });
+
+// --- Site-wide daily cap ---
+
+describe('checkDailyLimit', () => {
+	it('allows sends up to the limit, then blocks until the next UTC day', async () => {
+		vi.stubEnv('CONTACT_DAILY_LIMIT', '2');
+		const { store } = makeBlobMap();
+		mockBlobsAvailable(store);
+		const { checkDailyLimit } = await import('@/lib/rate-limit');
+
+		const r1 = await checkDailyLimit();
+		const r2 = await checkDailyLimit();
+		const r3 = await checkDailyLimit();
+
+		expect([r1.success, r2.success, r3.success]).toEqual([true, true, false]);
+		expect(r1.remaining).toBe(1);
+		expect(r3.remaining).toBe(0);
+		const reset = new Date(r3.reset);
+		expect(reset.getUTCHours()).toBe(0);
+		expect(r3.reset).toBeGreaterThan(Date.now());
+	});
+
+	it('is shared across callers, unlike the per-IP limit', async () => {
+		vi.stubEnv('CONTACT_DAILY_LIMIT', '1');
+		const { map, store } = makeBlobMap();
+		mockBlobsAvailable(store);
+		const { checkDailyLimit, checkRateLimit } = await import('@/lib/rate-limit');
+
+		await checkRateLimit('1.1.1.1');
+		expect((await checkDailyLimit()).success).toBe(true);
+		await checkRateLimit('2.2.2.2');
+		expect((await checkDailyLimit()).success).toBe(false);
+		expect([...map.keys()].filter((k) => k.startsWith('daily:'))).toHaveLength(1);
+	});
+
+	it('starts a fresh count on a new day', async () => {
+		vi.stubEnv('CONTACT_DAILY_LIMIT', '1');
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-12-17T23:59:00Z'));
+		const { store } = makeBlobMap();
+		mockBlobsAvailable(store);
+		const { checkDailyLimit } = await import('@/lib/rate-limit');
+
+		expect((await checkDailyLimit()).success).toBe(true);
+		expect((await checkDailyLimit()).success).toBe(false);
+		vi.setSystemTime(new Date('2026-12-18T00:01:00Z'));
+		expect((await checkDailyLimit()).success).toBe(true);
+		vi.useRealTimers();
+	});
+
+	it('defaults to 50 per day and falls back to memory without Blobs', async () => {
+		mockBlobsUnavailable();
+		const { checkDailyLimit } = await import('@/lib/rate-limit');
+
+		const first = await checkDailyLimit();
+		expect(first.success).toBe(true);
+		expect(first.remaining).toBe(49);
+	});
+});
