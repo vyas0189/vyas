@@ -1,0 +1,8 @@
+{
+	"name": "netlify-cli-tool",
+	"private": true,
+	"description": "Locks the Netlify CLI that CI deploys with. Kept apart from the site's own dependencies so its large tree never reaches the site build or the dependency graph the security dashboards read.",
+	"dependencies": {
+		"netlify-cli": "27.20.1"
+	}
+}

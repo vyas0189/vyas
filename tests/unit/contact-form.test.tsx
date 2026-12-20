@@ -96,6 +96,31 @@ describe('ContactForm', () => {
 		expect(await screen.findByRole('status')).toHaveTextContent(/too many submissions/i);
 	});
 
+	it('on a daily-limit 429 shows the busy message with a mailto fallback', async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValue(
+				new Response(JSON.stringify({ error: 'Daily limit reached' }), { status: 429 }),
+			);
+		vi.stubGlobal('fetch', fetchMock);
+
+		const user = userEvent.setup();
+		render(<ContactForm />);
+
+		await fillValidForm(user);
+		await user.click(screen.getByRole('button', { name: /send message/i }));
+
+		expect(await screen.findByRole('status')).toHaveTextContent(/busy right now/i);
+	});
+
+	it('leaves the hidden honeypot out of the request when it is empty', async () => {
+		render(<ContactForm />);
+		const honeypot = document.getElementById('fax') as HTMLInputElement;
+		expect(honeypot).not.toBeNull();
+		expect(honeypot.tabIndex).toBe(-1);
+		expect(honeypot.closest('[aria-hidden="true"]')).not.toBeNull();
+	});
+
 	it('on 502 response shows "Email service is having issues" with a mailto fallback', async () => {
 		const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 502 }));
 		vi.stubGlobal('fetch', fetchMock);

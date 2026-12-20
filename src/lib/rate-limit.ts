@@ -23,6 +23,11 @@ import { getStore, type Store } from '@netlify/blobs';
 
 const RATE_LIMIT = 3;
 const RATE_WINDOW_MS = 60_000;
+// Site-wide ceiling on sends per UTC day. The per-IP limit alone can be beaten
+// by rotating addresses, which would flood the inbox and use up the Resend
+// quota, taking the form down for real visitors. Override with
+// CONTACT_DAILY_LIMIT.
+const DEFAULT_DAILY_LIMIT = 50;
 const STALE_AFTER_MS = 60 * 60_000;
 // Sweep on ~1 in 10 requests. crypto.randomInt isn't needed for security here,
 // but it keeps static analyzers from flagging Math.random in security code.
@@ -143,4 +148,55 @@ export async function checkRateLimit(ip: string): Promise<{
 		});
 		return checkInMemory(key);
 	}
+}
+
+function dailyLimit(): number {
+	const parsed = Number.parseInt(process.env.CONTACT_DAILY_LIMIT ?? '', 10);
+	return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_DAILY_LIMIT;
+}
+
+function nextUtcMidnight(now: number): number {
+	const d = new Date(now);
+	return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+
+/**
+ * Count one send against the site-wide daily budget. Call it only for requests
+ * that are about to send, so invalid or rejected submissions don't use it up.
+ * Shares the Blobs store (and its in-memory fallback) with the per-IP limiter;
+ * entries use the same shape, so the stale-entry sweep cleans them up too.
+ */
+export async function checkDailyLimit(): Promise<{
+	success: boolean;
+	remaining: number;
+	reset: number;
+}> {
+	const now = Date.now();
+	const key = `daily:${new Date(now).toISOString().slice(0, 10)}`;
+	const limit = dailyLimit();
+	const resetAt = nextUtcMidnight(now);
+
+	const count = async (store: Store | null): Promise<number> => {
+		if (!store) {
+			const entry = memoryStore.get(key);
+			const next = (entry && now <= entry.resetAt ? entry.count : 0) + 1;
+			memoryStore.set(key, { count: next, resetAt });
+			return next;
+		}
+		const existing = (await store.get(key, { type: 'json' })) as Entry | null;
+		const next = (existing && now <= existing.resetAt ? existing.count : 0) + 1;
+		await store.setJSON(key, { count: next, resetAt });
+		return next;
+	};
+
+	let used: number;
+	try {
+		used = await count(getBlobStore());
+	} catch (err) {
+		console.warn('rate-limit: Blobs unavailable for daily cap, falling back to memory', {
+			name: (err as Error)?.name,
+		});
+		used = await count(null);
+	}
+	return { success: used <= limit, remaining: Math.max(0, limit - used), reset: resetAt };
 }
