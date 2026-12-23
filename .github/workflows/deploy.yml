@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
     paths-ignore: ['**/*.md', 'docs/**', 'PROMPT.md']
+  # No paths-ignore here: Build and Unit Test, Deploy to Netlify and E2E Tests
+  # are required checks on the Main ruleset, and a PR whose workflow never
+  # starts would never report them and could not be merged.
   pull_request:
     branches: [main]
-    paths-ignore: ['**/*.md', 'docs/**', 'PROMPT.md']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
