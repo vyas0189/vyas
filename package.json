@@ -17,6 +17,7 @@
 		"format:check": "biome format .",
 		"test:unit": "vitest run tests/unit",
 		"test:e2e": "playwright test",
+		"test:bombadil": "node tests/bombadil/run.mjs",
 		"test": "bun run test:unit && bun run test:e2e",
 		"size": "size-limit",
 		"size:why": "size-limit --why",
@@ -53,6 +54,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
+		"@antithesishq/bombadil": "^0.9.0",
 		"@astrojs/check": "^0.9.12",
 		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "^2.6.11",

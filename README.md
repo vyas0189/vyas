@@ -25,7 +25,22 @@ Open http://localhost:4321.
 | `bun run typecheck` | Run `astro check` |
 | `bun run test:unit` | Vitest unit tests |
 | `bun run test:e2e` | Playwright e2e tests |
+| `bun run test:bombadil` | Random exploration of the built site with [Bombadil](https://github.com/antithesishq/bombadil) (run `bun run build` first) |
 | `bun run test` | Unit + e2e |
+
+## Bombadil
+
+Playwright tests check specific steps. [Bombadil](https://github.com/antithesishq/bombadil) clicks, types, scrolls and resizes at random for two minutes in CI, and checks the rules in `tests/bombadil/specification.ts` after every step.
+
+It runs against the built `dist/` on a local server (`tests/bombadil/server.mjs`), never a deployed URL. That server answers the contact form itself, so a run can't send email, use the rate limit or report to Sentry.
+
+When the Bombadil job fails, download its `bombadil-report` artifact, build the same commit and replay it:
+
+```bash
+bun run build
+bun run test:bombadil --reproduce path/to/trace.bin
+bunx bombadil browser inspect path/to/trace.bin
+```
 
 ## Deployment
 
