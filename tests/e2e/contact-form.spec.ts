@@ -177,3 +177,25 @@ test.describe('Contact Form', () => {
 		await expect(page.getByRole('button', { name: /send message/i })).toBeVisible();
 	});
 });
+
+test.describe('Contact Form before it is ready', () => {
+	// With scripts off the page stays as the server rendered it, which is what a
+	// visitor gets until the form's own script has run.
+	test.use({ javaScriptEnabled: false });
+
+	test('neither Enter nor Send Message submits the form until it has loaded', async ({ page }) => {
+		await page.goto('/contact');
+		const button = page.getByRole('button', { name: /send message/i });
+
+		await page.getByLabel('Name').fill('Jane Doe');
+		await page.getByLabel('Name').press('Enter');
+		await button.click({ force: true });
+		// Nothing should happen, so there is no event to wait for instead. Before
+		// the fix, either step reloaded the page with the fields in its address.
+		await page.waitForTimeout(1000);
+
+		await expect(page).toHaveURL(/\/contact\/?$/);
+		await expect(page.getByLabel('Name')).toHaveValue('Jane Doe');
+		await expect(button).toBeDisabled();
+	});
+});
