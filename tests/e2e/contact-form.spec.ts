@@ -179,10 +179,11 @@ test.describe('Contact Form', () => {
 });
 
 test.describe('Contact Form before it is ready', () => {
+	// With scripts off the page stays as the server rendered it, which is what a
+	// visitor gets until the form's own script has run.
+	test.use({ javaScriptEnabled: false });
+
 	test('neither Enter nor Send Message submits the form until it has loaded', async ({ page }) => {
-		// Keep the site's scripts from loading, so the page stays as the server
-		// rendered it: what a visitor gets until the form's script has run.
-		await page.route('**/_astro/**/*.js', (route) => route.abort());
 		await page.goto('/contact');
 		const button = page.getByRole('button', { name: /send message/i });
 
