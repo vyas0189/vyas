@@ -20,6 +20,7 @@ Package manager is Bun (`bun.lock` is the committed lockfile and what CI actuall
 - `bun run typecheck` — `astro check`
 - `bun run test:unit` — Vitest
 - `bun run test:e2e` — Playwright (uses dev server unless reconfigured)
+- `bun run test:bombadil` — Bombadil random exploration of the built site (`bun run build` first). It runs on a local stand-in server (`tests/bombadil/server.mjs`); never point it at a deployed URL, where it would send real contact form emails
 - `bun run test` — both unit + e2e (note: `bun test`, without `run`, invokes Bun's own native test runner instead of this script — always use `run`)
 
 ## Required env vars

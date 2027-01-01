@@ -36,6 +36,7 @@ pnpm-debug.log*
 # testing
 playwright-report/
 test-results/
+bombadil-report/
 coverage/
 
 # temporary files
