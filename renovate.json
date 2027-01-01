@@ -47,6 +47,11 @@
 		{
 			"matchPackageNames": ["@playwright/test", "playwright"],
 			"groupName": "playwright"
+		},
+		{
+			"description": "glob 15.0.16+ breaks Sentry's source map upload filter. Drop this and the glob override once Sentry and @vercel/nft depend on glob 15.",
+			"matchPackageNames": ["glob"],
+			"allowedVersions": "<15.0.16"
 		}
 	]
 }

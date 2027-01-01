@@ -89,7 +89,7 @@
 		"sharp": ">=0.35.6",
 		"svgo": ">=4.1.0",
 		"css-what": "^8.1.0",
-		"tar": ">=8.2.1",
+		"tar": ">=8.2.3",
 		"cross-spawn": "^7.1.2",
 		"brace-expansion": ">=5.1.6",
 		"@netlify/dev-utils": "6.1.2",
@@ -100,6 +100,9 @@
 		},
 		"readdir-glob": {
 			"minimatch": "^11.0.25"
-		}
+		},
+		"ws": "^8.23.4",
+		"domutils": "^4.1.2",
+		"glob": "15.0.14"
 	}
 }
