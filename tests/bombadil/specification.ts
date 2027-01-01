@@ -6,24 +6,58 @@ import { always, next, now } from '@antithesishq/bombadil';
 import type { StringGenerator } from '@antithesishq/bombadil/actions';
 import { actions, extract, getFingerprint } from '@antithesishq/bombadil/browser';
 
-// Defaults: no HTTP errors, uncaught exceptions, unhandled rejections or
-// console errors, plus random clicks, typing, scrolling, resizing and history.
-export * from '@antithesishq/bombadil/browser/defaults';
+// Bombadil's own actions (random clicks, typing, scrolling, resizing, history)
+// and two of its four checks. The other two, uncaught exceptions and unhandled
+// rejections, are replaced by noUnexpectedErrors below.
+export { defaultActions } from '@antithesishq/bombadil/browser/defaults';
+export {
+	noConsoleErrors,
+	noHttpErrorCodes,
+} from '@antithesishq/bombadil/browser/defaults/properties';
 
 // --- Every page ---
 
-const page = extract((state) => ({
-	title: state.document.title,
-	headings: state.document.querySelectorAll('h1').length,
-	overflow: state.document.documentElement.scrollWidth - state.document.documentElement.clientWidth,
-	query: state.window.location.search,
-}));
+// Errors that libraries raise when a visitor interrupts a page change. The next
+// page still works, and nothing in this repo throws or could catch them.
+const KNOWN_ERRORS = [
+	// Resizing mid-transition makes the browser abandon the animation, and
+	// Astro's ClientRouter leaves that rejection unhandled.
+	/Transition was (aborted|skipped)/,
+	// Leaving /contact before the form has hydrated: Astro unmounts the island
+	// and React reports that it fell back to client rendering.
+	/Minified React error #424;/,
+];
+
+const errors = extract((state) =>
+	state.errors.uncaughtExceptions.map(({ text, remote_object: thrown }) =>
+		`${text} ${thrown?.description ?? thrown?.value ?? ''}`.split('\n')[0].trim(),
+	),
+);
+
+export const noUnexpectedErrors = always(() =>
+	errors.current.every((error) => KNOWN_ERRORS.some((known) => known.test(error))),
+);
+
+const page = extract((state) => {
+	const root = state.document.documentElement;
+	return {
+		title: state.document.title,
+		headings: state.document.querySelectorAll('h1').length,
+		// While a page change animates, its overlay also covers the scrollbar and
+		// counts as content that much wider than the page.
+		isAnimating: root.matches(':active-view-transition'),
+		overflow: root.scrollWidth - root.clientWidth,
+		query: state.window.location.search,
+	};
+});
 
 export const everyPageHasATitle = always(() => page.current.title.trim() !== '');
 
 export const everyPageHasOneMainHeading = always(() => page.current.headings === 1);
 
-export const pageNeverScrollsSideways = always(() => page.current.overflow <= 1);
+export const pageNeverScrollsSideways = always(
+	() => page.current.isAnimating || page.current.overflow <= 1,
+);
 
 // --- Navigation (src/components/Navigation.astro) ---
 
