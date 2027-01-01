@@ -1,6 +1,6 @@
 import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
 import { Mail, MapPin } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,8 @@ const BUSY_PREFIX = 'The contact form is busy right now. Please email';
 export function ContactForm() {
 	const [statusMessage, setStatusMessage] = useState('');
 	const honeypotRef = useRef<HTMLInputElement>(null);
+	const formRef = useRef<HTMLFormElement>(null);
+	const [isReady, setIsReady] = useState(false);
 
 	const form = useForm<FormValues>({
 		resolver: standardSchemaResolver(formSchema),
@@ -39,6 +41,25 @@ export function ContactForm() {
 			message: '',
 		},
 	});
+
+	// The page ships this form as server-rendered HTML, and until React takes it
+	// over, Enter or Send Message would make the browser submit it as a plain GET:
+	// nothing is sent and the fields end up in the address. So the button starts
+	// disabled, which stops both. React keeps any text typed in the meantime on
+	// screen, but the form state still thinks the fields are empty, so copy it over.
+	useEffect(() => {
+		const fields = formRef.current?.elements;
+		for (const name of ['name', 'email', 'message'] as const) {
+			const field = fields?.namedItem(name);
+			if (
+				(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) &&
+				field.value
+			) {
+				form.setValue(name, field.value);
+			}
+		}
+		setIsReady(true);
+	}, []);
 
 	// Announce to screen readers and show a toast with a mailto link.
 	function reportError(prefix: string) {
@@ -106,7 +127,12 @@ export function ContactForm() {
 					<div>
 						<Card className="p-8 bg-card/50 border-border/50">
 							<Form {...form}>
-								<form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
+								<form
+									ref={formRef}
+									onSubmit={form.handleSubmit(onSubmit)}
+									className="space-y-6"
+									noValidate
+								>
 									<FormField
 										control={form.control}
 										name="name"
@@ -180,7 +206,11 @@ export function ContactForm() {
 											defaultValue=""
 										/>
 									</div>
-									<Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+									<Button
+										type="submit"
+										className="w-full"
+										disabled={!isReady || form.formState.isSubmitting}
+									>
 										{form.formState.isSubmitting ? 'Sending...' : 'Send Message'}
 									</Button>
 									<p className="text-xs text-muted-foreground text-center">
