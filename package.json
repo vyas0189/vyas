@@ -24,15 +24,15 @@
 		"prepare": "lefthook install || true"
 	},
 	"engines": {
-		"node": ">=26.15.0"
+		"node": ">=26.15.1"
 	},
 	"dependencies": {
 		"@astrojs/netlify": "^8.3.0",
 		"@astrojs/react": "^7.1.11",
 		"@astrojs/sitemap": "^3.7.8",
 		"@fontsource-variable/inter": "^5.3.2",
-		"@hookform/resolvers": "^7.0.15",
-		"@netlify/blobs": "^11.1.13",
+		"@hookform/resolvers": "^7.0.41",
+		"@netlify/blobs": "^11.1.15",
 		"@radix-ui/react-label": "^2.1.23",
 		"@radix-ui/react-slot": "^1.5.6",
 		"@react-email/components": "^1.0.12",
@@ -57,19 +57,19 @@
 		"@antithesishq/bombadil": "^0.9.0",
 		"@astrojs/check": "^0.9.12",
 		"@axe-core/playwright": "^4.14.1",
-		"@biomejs/biome": "^2.6.11",
+		"@biomejs/biome": "^2.6.12",
 		"@lhci/cli": "^0.18.0",
 		"@playwright/test": "^1.66.1",
 		"@size-limit/file": "^14.3.0",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.15",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.4.0",
 		"@vitest/ui": "^5.1.2",
 		"happy-dom": "^21.0.4",
-		"lefthook": "^2.3.2",
+		"lefthook": "^2.3.3",
 		"size-limit": "^14.3.0",
 		"typescript": "^6.0.3",
 		"vitest": "^5.1.2"
@@ -81,8 +81,8 @@
 		"uuid": ">=14.0.3",
 		"@emnapi/runtime": ">=1.11.3",
 		"@emnapi/core": ">=1.11.3",
-		"@emnapi/wasi-threads": ">=2.3.0",
-		"vite": "^8.4.2",
+		"@emnapi/wasi-threads": ">=2.3.1",
+		"vite": "^8.4.6",
 		"esbuild": ">=0.28.2",
 		"@opentelemetry/core": "^3.2.0",
 		"@opentelemetry/resources": "^3.2.0",
@@ -94,14 +94,14 @@
 		"tar": ">=8.2.3",
 		"cross-spawn": "^7.1.2",
 		"brace-expansion": ">=5.1.6",
-		"@netlify/dev-utils": "6.1.2",
-		"basic-ftp": ">=6.2.6",
+		"@netlify/dev-utils": "6.1.3",
+		"basic-ftp": ">=6.2.8",
 		"@netlify/zip-it-and-ship-it": {
-			"minimatch": "^11.0.25",
-			"@vercel/nft": "^1.11.22"
+			"minimatch": "^11.0.31",
+			"@vercel/nft": "^1.11.23"
 		},
 		"readdir-glob": {
-			"minimatch": "^11.0.25"
+			"minimatch": "^11.0.31"
 		},
 		"ws": "^8.23.4",
 		"domutils": "^4.1.2"
