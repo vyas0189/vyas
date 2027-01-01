@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContactForm } from '@/components/contact-form';
 
@@ -153,5 +155,51 @@ describe('ContactForm', () => {
 		await user.click(screen.getByRole('button', { name: /send message/i }));
 
 		expect(await screen.findByRole('status')).toHaveTextContent(/something went wrong/i);
+	});
+
+	// The page ships this form as server-rendered HTML, and React takes it over
+	// only later (client:visible). Until then the browser would submit it itself.
+	describe('before React takes over the server-rendered form', () => {
+		it('renders Send Message disabled, so the browser cannot submit the form itself', () => {
+			const container = document.createElement('div');
+			container.innerHTML = renderToString(<ContactForm />);
+
+			expect(within(container).getByRole('button', { name: /send message/i })).toBeDisabled();
+		});
+
+		it('keeps what was typed before then, and sends it', async () => {
+			const fetchMock = vi
+				.fn()
+				.mockResolvedValue(
+					new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+				);
+			vi.stubGlobal('fetch', fetchMock);
+
+			const container = document.createElement('div');
+			document.body.append(container);
+			container.innerHTML = renderToString(<ContactForm />);
+			const user = userEvent.setup();
+			await user.type(within(container).getByLabelText(/name/i), 'Jane Doe');
+			await user.type(within(container).getByLabelText(/email/i), 'jane@example.com');
+			await user.type(
+				within(container).getByLabelText(/message/i),
+				'This is a sufficiently long test message.',
+			);
+
+			const root = await act(async () => hydrateRoot(container, <ContactForm />));
+			const button = within(container).getByRole('button', { name: /send message/i });
+			expect(button).toBeEnabled();
+			await user.click(button);
+
+			await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+			expect(JSON.parse(fetchMock.mock.calls[0][1].body as string)).toEqual({
+				name: 'Jane Doe',
+				email: 'jane@example.com',
+				message: 'This is a sufficiently long test message.',
+			});
+
+			act(() => root.unmount());
+			container.remove();
+		});
 	});
 });
