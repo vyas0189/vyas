@@ -145,6 +145,8 @@ export const formOnlySendsValidInput = always(
 	() => !form.current.status.startsWith('Something went wrong'),
 );
 
+// In the next two, a changed status marks a new result: the stand-in API never
+// gives the same answer twice in a row.
 export const formClearsAfterSending = always(() => {
 	const before = form.current;
 	return next(() => {

@@ -64,7 +64,10 @@ async function readCsp(distDir) {
 	const csp = headers.match(/^\s*Content-Security-Policy:\s*(.+)$/m)?.[1];
 	if (!csp) throw new Error('No Content-Security-Policy in dist/_headers: run `bun run build`');
 	// This server speaks plain HTTP, so nothing may be upgraded to HTTPS.
-	return withoutSentry(csp.replace(/;\s*upgrade-insecure-requests/, ''));
+	const directives = csp.split(';').map((directive) => directive.trim());
+	return withoutSentry(
+		directives.filter((directive) => directive !== 'upgrade-insecure-requests').join('; '),
+	);
 }
 
 async function readBody(request) {
